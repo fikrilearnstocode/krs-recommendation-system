@@ -57,14 +57,16 @@ def tandai_bentrok(df_kandidat, daftar_diambil):
 
 # ── Data loading ─────────────────────────────────────────────────────────────
 
-def load_data(filepath="Data Matkul Fix.xlsx") -> pd.DataFrame:
-    df = pd.read_excel(filepath)
-    df["keywords_clean"] = df["keywords"].fillna("").str.replace("|", " ", regex=False)
+def load_data(filepath="data/data_mata_kuliah.json") -> pd.DataFrame:
+    import json
+    with open(filepath, encoding="utf-8") as f:
+        records = json.load(f)
+    df = pd.DataFrame(records)
+    # keywords_nodes is a list — join into single string for TF-IDF
+    df["keywords_clean"] = df["keywords_nodes"].apply(lambda kws: " ".join(kws) if isinstance(kws, list) else "")
     df["data_gabungan"] = (df["nama_matkul"] + " " + df["keywords_clean"]).str.lower()
-    df["kategori_kurikulum"] = df["kelas"].apply(
-        lambda x: re.search(r"\((R\d+)\)", str(x)).group(1)
-        if re.search(r"\((R\d+)\)", str(x)) else None
-    )
+    # kelas in JSON is plain "R251", not "(R251)" — no regex needed
+    df["kategori_kurikulum"] = df["kelas"].str.strip()
     df[["hari", "jam_mulai", "jam_selesai"]] = df["jadwal_full"].apply(
         lambda x: pd.Series(pecah_jadwal(x))
     )
